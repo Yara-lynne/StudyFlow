@@ -1,0 +1,275 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:var(--font-sans,system-ui);background:transparent;color:var(--color-text-primary)}
+.app{max-width:680px;margin:0 auto;padding:1rem 0}
+.tabs{display:flex;gap:4px;border-bottom:0.5px solid var(--color-border-tertiary);margin-bottom:1.5rem}
+.tab{padding:8px 16px;font-size:14px;cursor:pointer;border:none;background:transparent;color:var(--color-text-secondary);border-bottom:2px solid transparent;margin-bottom:-0.5px;font-family:inherit}
+.tab.active{color:var(--color-text-primary);border-bottom-color:var(--color-text-primary);font-weight:500}
+.tab:hover:not(.active){color:var(--color-text-primary)}
+.section{display:none}.section.active{display:block}
+.card{background:var(--color-background-primary);border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-lg,12px);padding:1.25rem;margin-bottom:1rem}
+.label{font-size:12px;color:var(--color-text-secondary);margin-bottom:6px;display:block}
+input[type=text],textarea{width:100%;font-family:inherit;font-size:14px}
+textarea{resize:vertical;min-height:80px}
+.row{display:flex;gap:8px;align-items:center}
+.btn{cursor:pointer;font-family:inherit;font-size:13px;padding:6px 14px;border-radius:var(--border-radius-md,8px);border:0.5px solid var(--color-border-secondary);background:transparent;color:var(--color-text-primary)}
+.btn:hover{background:var(--color-background-secondary)}
+.btn.primary{background:var(--color-text-primary);color:var(--color-background-primary);border-color:transparent}
+.btn.primary:hover{opacity:0.85}
+.btn.danger{color:#c0392b;border-color:#c0392b30}
+.btn.danger:hover{background:#c0392b12}
+.todo-item{display:flex;align-items:flex-start;gap:10px;padding:8px 0;border-bottom:0.5px solid var(--color-border-tertiary)}
+.todo-item:last-child{border-bottom:none}
+.todo-item input[type=checkbox]{width:16px;height:16px;margin-top:2px;cursor:pointer;flex-shrink:0;accent-color:var(--color-text-primary)}
+.todo-text{flex:1;font-size:14px;line-height:1.5}
+.todo-text.done{text-decoration:line-through;color:var(--color-text-tertiary)}
+.todo-del{background:none;border:none;cursor:pointer;color:var(--color-text-secondary);padding:0 4px;font-size:16px;line-height:1}
+.timer-ring{position:relative;display:flex;align-items:center;justify-content:center;margin:1rem auto;width:160px;height:160px}
+.timer-svg{position:absolute;top:0;left:0;transform:rotate(-90deg)}
+.timer-bg{fill:none;stroke:var(--color-border-tertiary);stroke-width:6}
+.timer-prog{fill:none;stroke:var(--color-text-primary);stroke-width:6;stroke-linecap:round;transition:stroke-dashoffset 0.5s linear}
+.timer-display{font-size:32px;font-weight:500;letter-spacing:0.04em;font-variant-numeric:tabular-nums}
+.timer-label{font-size:12px;color:var(--color-text-secondary);text-align:center;margin-top:4px}
+.controls{display:flex;gap:8px;justify-content:center;margin-top:1rem}
+.preset-row{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:1rem}
+.preset{font-size:12px;padding:4px 10px;border-radius:20px;border:0.5px solid var(--color-border-secondary);cursor:pointer;background:transparent;color:var(--color-text-secondary);font-family:inherit}
+.preset.sel{background:var(--color-text-primary);color:var(--color-background-primary);border-color:transparent}
+.date-label{font-size:18px;font-weight:500;margin-bottom:1rem;color:var(--color-text-primary)}
+.entry-date{font-size:12px;color:var(--color-text-secondary);margin-top:4px}
+.entries{margin-top:1rem;display:flex;flex-direction:column;gap:8px}
+.entry-card{background:var(--color-background-secondary);border-radius:var(--border-radius-md,8px);padding:12px;font-size:14px;line-height:1.6;position:relative}
+.entry-del{position:absolute;top:8px;right:8px;background:none;border:none;cursor:pointer;color:var(--color-text-tertiary);font-size:14px}
+.empty{text-align:center;color:var(--color-text-tertiary);font-size:14px;padding:2rem 0}
+.custom-row{display:flex;gap:8px;align-items:center;margin-bottom:1rem}
+.custom-row input[type=number]{width:64px;text-align:center}
+.badge{display:inline-block;font-size:11px;padding:2px 7px;border-radius:10px;font-weight:500;margin-left:6px}
+.badge.done-badge{background:#eaf3de;color:#3b6d11}
+.badge.todo-badge{background:#faeeda;color:#854f0b}
+.plan-input-row{display:flex;gap:8px;margin-bottom:1rem}
+.plan-input-row input{flex:1}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="date-label" id="dateLabel"></div>
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('todo')">📋 计划</button>
+    <button class="tab" onclick="switchTab('timer')">⏱ 计时器</button>
+    <button class="tab" onclick="switchTab('journal')">✍️ 心得</button>
+  </div>
+
+  <div id="todo" class="section active">
+    <div class="card">
+      <div class="plan-input-row">
+        <input type="text" id="todoInput" placeholder="添加一件事…" onkeydown="if(event.key==='Enter')addTodo()">
+        <button class="btn primary" onclick="addTodo()">添加</button>
+      </div>
+      <div id="todoList"></div>
+      <div id="todoEmpty" class="empty" style="display:none">今天还没有计划，加一件事开始吧</div>
+    </div>
+    <div id="statsRow" style="display:flex;gap:8px;flex-wrap:wrap"></div>
+  </div>
+
+  <div id="timer" class="section">
+    <div class="card">
+      <div style="margin-bottom:0.5rem">
+        <span class="label">快捷预设</span>
+        <div class="preset-row">
+          <button class="preset" onclick="setPreset(25,'番茄钟')">🍅 25 分钟</button>
+          <button class="preset" onclick="setPreset(5,'短休息')">☕ 5 分钟</button>
+          <button class="preset" onclick="setPreset(15,'长休息')">🌿 15 分钟</button>
+          <button class="preset" onclick="setPreset(45,'深度专注')">🎯 45 分钟</button>
+          <button class="preset" onclick="setPreset(60,'一小时')">⏰ 60 分钟</button>
+        </div>
+        <div class="custom-row">
+          <span style="font-size:13px;color:var(--color-text-secondary)">自定义</span>
+          <input type="number" id="customMin" min="1" max="180" value="25">
+          <span style="font-size:13px;color:var(--color-text-secondary)">分钟</span>
+          <button class="btn" onclick="setCustom()" style="font-size:12px;padding:5px 10px">设置</button>
+        </div>
+      </div>
+      <div class="timer-ring">
+        <svg class="timer-svg" width="160" height="160" viewBox="0 0 160 160">
+          <circle class="timer-bg" cx="80" cy="80" r="72"/>
+          <circle class="timer-prog" id="timerRing" cx="80" cy="80" r="72" stroke-dasharray="452.4" stroke-dashoffset="0"/>
+        </svg>
+        <div class="timer-display" id="timerDisplay">25:00</div>
+      </div>
+      <div class="timer-label" id="timerLabel">番茄钟</div>
+      <div class="controls">
+        <button class="btn" onclick="resetTimer()">重置</button>
+        <button class="btn primary" id="startBtn" onclick="toggleTimer()">开始</button>
+      </div>
+    </div>
+    <div id="sessionLog" style="margin-top:0.5rem"></div>
+  </div>
+
+  <div id="journal" class="section">
+    <div class="card">
+      <span class="label">今日感想与心得</span>
+      <textarea id="journalInput" placeholder="写下你今天的收获、想法或感受…" style="min-height:120px"></textarea>
+      <div style="margin-top:8px;display:flex;justify-content:flex-end">
+        <button class="btn primary" onclick="saveJournal()">保存</button>
+      </div>
+    </div>
+    <div id="journalEntries" class="entries"></div>
+    <div id="journalEmpty" class="empty" style="display:none">还没有记录，写下今天的第一条感想吧</div>
+  </div>
+</div>
+
+<script>
+const CIRC = 2 * Math.PI * 72;
+let todos = JSON.parse(localStorage.getItem('todos')||'[]');
+let journals = JSON.parse(localStorage.getItem('journals')||'[]');
+let sessions = JSON.parse(localStorage.getItem('sessions')||'[]');
+
+let timerMin = 25, timerSec = 0, timerTotal = 25*60;
+let timerRunning = false, timerInterval = null;
+let currentLabel = '番茄钟';
+
+function today(){return new Date().toLocaleDateString('zh-CN',{year:'numeric',month:'long',day:'numeric',weekday:'long'})}
+function todayKey(){const d=new Date();return `${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`}
+function now(){return new Date().toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit'})}
+
+document.getElementById('dateLabel').textContent = today();
+
+function save(){localStorage.setItem('todos',JSON.stringify(todos));localStorage.setItem('journals',JSON.stringify(journals));localStorage.setItem('sessions',JSON.stringify(sessions))}
+
+function switchTab(t){
+  document.querySelectorAll('.tab').forEach((el,i)=>{el.classList.toggle('active',['todo','timer','journal'][i]===t)});
+  document.querySelectorAll('.section').forEach(el=>el.classList.remove('active'));
+  document.getElementById(t).classList.add('active');
+}
+
+function addTodo(){
+  const v=document.getElementById('todoInput').value.trim();
+  if(!v)return;
+  todos.push({id:Date.now(),text:v,done:false,date:todayKey()});
+  document.getElementById('todoInput').value='';
+  save();renderTodos();
+}
+
+function toggleTodo(id){
+  const t=todos.find(t=>t.id===id);
+  if(t)t.done=!t.done;
+  save();renderTodos();
+}
+
+function deleteTodo(id){
+  todos=todos.filter(t=>t.id!==id);
+  save();renderTodos();
+}
+
+function renderTodos(){
+  const list=document.getElementById('todoList');
+  const key=todayKey();
+  const day=todos.filter(t=>t.date===key);
+  const done=day.filter(t=>t.done).length;
+  document.getElementById('todoEmpty').style.display=day.length?'none':'block';
+  list.innerHTML=day.map(t=>`
+    <div class="todo-item">
+      <input type="checkbox" ${t.done?'checked':''} onchange="toggleTodo(${t.id})">
+      <span class="todo-text ${t.done?'done':''}">${t.text}</span>
+      <button class="todo-del" onclick="deleteTodo(${t.id})">✕</button>
+    </div>`).join('');
+  const sr=document.getElementById('statsRow');
+  if(day.length){
+    sr.innerHTML=`<div style="font-size:13px;color:var(--color-text-secondary);margin-top:0.5rem">今日 ${day.length} 件事 · 已完成 <strong>${done}</strong> 件 · 待完成 <strong>${day.length-done}</strong> 件</div>`;
+  } else sr.innerHTML='';
+}
+
+function setPreset(min,label){
+  document.querySelectorAll('.preset').forEach(b=>b.classList.remove('sel'));
+  event.target.classList.add('sel');
+  timerMin=min;currentLabel=label;
+  resetTimer();
+  document.getElementById('timerLabel').textContent=label;
+}
+
+function setCustom(){
+  const v=parseInt(document.getElementById('customMin').value);
+  if(!v||v<1)return;
+  document.querySelectorAll('.preset').forEach(b=>b.classList.remove('sel'));
+  timerMin=v;currentLabel=`${v} 分钟`;
+  resetTimer();
+  document.getElementById('timerLabel').textContent=currentLabel;
+}
+
+function updateTimerUI(){
+  const m=Math.floor(timerSec/60),s=timerSec%60;
+  document.getElementById('timerDisplay').textContent=`${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+  const elapsed=timerTotal-timerSec;
+  const offset=CIRC*(1-elapsed/timerTotal);
+  document.getElementById('timerRing').style.strokeDashoffset=offset;
+}
+
+function toggleTimer(){
+  if(timerRunning){
+    clearInterval(timerInterval);timerRunning=false;
+    document.getElementById('startBtn').textContent='继续';
+  } else {
+    timerRunning=true;
+    document.getElementById('startBtn').textContent='暂停';
+    timerInterval=setInterval(()=>{
+      if(timerSec<=0){
+        clearInterval(timerInterval);timerRunning=false;
+        document.getElementById('startBtn').textContent='开始';
+        sessions.push({label:currentLabel,min:timerMin,time:now(),date:todayKey()});
+        save();renderSessions();
+        document.title='✅ 时间到！';setTimeout(()=>document.title='日计划',3000);
+        return;
+      }
+      timerSec--;updateTimerUI();
+    },1000);
+  }
+}
+
+function resetTimer(){
+  clearInterval(timerInterval);timerRunning=false;
+  timerSec=timerMin*60;timerTotal=timerMin*60;
+  document.getElementById('startBtn').textContent='开始';
+  updateTimerUI();
+}
+
+function renderSessions(){
+  const key=todayKey();
+  const day=sessions.filter(s=>s.date===key);
+  const el=document.getElementById('sessionLog');
+  if(!day.length){el.innerHTML='';return;}
+  el.innerHTML=`<div class="card"><span class="label">今日完成记录</span>${day.map(s=>`<div style="font-size:13px;padding:4px 0;border-bottom:0.5px solid var(--color-border-tertiary);display:flex;justify-content:space-between"><span>${s.label}</span><span style="color:var(--color-text-secondary)">${s.time}</span></div>`).join('')}</div>`;
+}
+
+function saveJournal(){
+  const v=document.getElementById('journalInput').value.trim();
+  if(!v)return;
+  journals.push({id:Date.now(),text:v,time:now(),date:todayKey()});
+  document.getElementById('journalInput').value='';
+  save();renderJournals();
+}
+
+function deleteJournal(id){
+  journals=journals.filter(j=>j.id!==id);
+  save();renderJournals();
+}
+
+function renderJournals(){
+  const key=todayKey();
+  const day=journals.filter(j=>j.date===key);
+  document.getElementById('journalEmpty').style.display=day.length?'none':'block';
+  document.getElementById('journalEntries').innerHTML=day.map(j=>`
+    <div class="entry-card">
+      <button class="entry-del" onclick="deleteJournal(${j.id})">✕</button>
+      <div>${j.text.replace(/\n/g,'<br>')}</div>
+      <div class="entry-date">${j.time}</div>
+    </div>`).join('');
+}
+
+resetTimer();renderTodos();renderJournals();renderSessions();
+</script>
+</body>
+</html>
